@@ -43,26 +43,30 @@ export class DataView {
     });
   });
 
-  protected readonly summaryInterval = computed(
-    () =>
-      `${clock(this.store.dayStart())} y ${clock(Math.floor(this.store.dayEnd() / 3600) * 3600)}`,
-  );
-
-  /** Filas de la tabla: mediciones originales del día completo, tomadas cada `resolution` segundos. */
+  /**
+   * Filas de la tabla: mediciones originales tomadas cada `resolution` segundos, desde la
+   * primera distinta de cero hasta la última (para no abrir la tabla con una pantalla entera
+   * de ceros de antes del amanecer).
+   */
   protected readonly rows = computed(() => {
     const values = this.store.day()?.values ?? [];
     const start = this.store.dayStart();
-    const stride = this.resolution() / this.store.samplingSeconds();
+    const step = this.store.samplingSeconds();
+    const stride = this.resolution() / step;
     let max = 0;
     for (const value of values) if (value > max) max = value;
     const rows: { seconds: number; value: number; share: number }[] = [];
     for (let i = 0; i < values.length; i += stride) {
       rows.push({
-        seconds: start + i * this.store.samplingSeconds(),
+        seconds: start + i * step,
         value: values[i],
         share: max > 0 ? (values[i] / max) * 100 : 0,
       });
     }
-    return rows;
+    const first = rows.findIndex((row) => row.value > 0);
+    if (first < 0) return rows; // día sin irradiancia: se lista completo
+    let last = rows.length - 1;
+    while (!(rows[last].value > 0)) last--;
+    return rows.slice(first, last + 1);
   });
 }
