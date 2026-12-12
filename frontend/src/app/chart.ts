@@ -12,6 +12,32 @@ const MUTED = '#5A6472';
 const HAIRLINE = '#E4E7EB';
 const FONT = '"Source Sans 3 Variable", system-ui, sans-serif';
 
+/** Barra de zoom bajo el gráfico (solo en pantallas anchas; en el teléfono el zoom es táctil). */
+const ZOOM_SLIDER = {
+  type: 'slider',
+  xAxisIndex: 0,
+  filterMode: 'none',
+  height: 26,
+  bottom: 10,
+  minValueSpan: 60 * 1000,
+  brushSelect: false,
+  showDetail: false,
+  borderColor: HAIRLINE,
+  backgroundColor: '#FFFFFF',
+  fillerColor: 'rgba(31,78,140,0.08)',
+  dataBackground: {
+    lineStyle: { color: '#AEB6C1', width: 1 },
+    areaStyle: { color: '#E4E7EB' },
+  },
+  selectedDataBackground: {
+    lineStyle: { color: BLUE, width: 1 },
+    areaStyle: { color: BLUE, opacity: 0.18 },
+  },
+  handleStyle: { color: '#FFFFFF', borderColor: '#8B94A1' },
+  moveHandleStyle: { color: '#C3C9D1' },
+  emphasis: { moveHandleStyle: { color: '#8B94A1' }, handleStyle: { borderColor: INK } },
+};
+
 type Point = [number, number | null];
 
 /** Gráfico principal: mediciones, nodos, polinomios cuadráticos y área de Simpson. */
@@ -21,7 +47,7 @@ type Point = [number, number | null];
   template: `
     <div
       echarts
-      class="h-[340px] w-full sm:h-[440px] lg:h-[clamp(400px,54vh,580px)]"
+      class="h-[340px] w-full touch-pan-y sm:h-[440px] md:touch-auto lg:h-[clamp(400px,54vh,580px)]"
       [options]="baseOptions"
       (chartInit)="onChartInit($event)"
       role="img"
@@ -154,11 +180,20 @@ export class IrradianceChart {
     };
   });
 
+  /**
+   * Pantalla angosta (teléfono): sin barra de zoom y con márgenes mínimos. El zoom se hace
+   * pellizcando con dos dedos y el gráfico se desplaza arrastrando.
+   */
+  private readonly compact =
+    typeof matchMedia === 'function' && matchMedia('(max-width: 767px)').matches;
+
   readonly baseOptions: EChartsCoreOption = {
     useUTC: true, // los instantes se representan como hora local del sensor, sin conversión
     animation: false,
     textStyle: { fontFamily: FONT, color: INK },
-    grid: { left: 48, right: 18, top: 30, bottom: 78 },
+    grid: this.compact
+      ? { left: 44, right: 20, top: 30, bottom: 30 }
+      : { left: 48, right: 18, top: 30, bottom: 78 },
     xAxis: {
       type: 'time',
       min: 6 * 3600 * 1000,
@@ -177,6 +212,7 @@ export class IrradianceChart {
       splitLine: { lineStyle: { color: HAIRLINE } },
     },
     tooltip: {
+      show: !this.compact, // en el teléfono, tocar el gráfico solo selecciona la región
       trigger: 'axis',
       confine: true,
       backgroundColor: '#FFFFFF',
@@ -199,30 +235,7 @@ export class IrradianceChart {
         preventDefaultMouseMove: false,
         minValueSpan: 60 * 1000,
       },
-      {
-        type: 'slider',
-        xAxisIndex: 0,
-        filterMode: 'none',
-        height: 26,
-        bottom: 10,
-        minValueSpan: 60 * 1000,
-        brushSelect: false,
-        showDetail: false,
-        borderColor: HAIRLINE,
-        backgroundColor: '#FFFFFF',
-        fillerColor: 'rgba(31,78,140,0.08)',
-        dataBackground: {
-          lineStyle: { color: '#AEB6C1', width: 1 },
-          areaStyle: { color: '#E4E7EB' },
-        },
-        selectedDataBackground: {
-          lineStyle: { color: BLUE, width: 1 },
-          areaStyle: { color: BLUE, opacity: 0.18 },
-        },
-        handleStyle: { color: '#FFFFFF', borderColor: '#8B94A1' },
-        moveHandleStyle: { color: '#C3C9D1' },
-        emphasis: { moveHandleStyle: { color: '#8B94A1' }, handleStyle: { borderColor: INK } },
-      },
+      ...(this.compact ? [] : [ZOOM_SLIDER]),
     ],
     series: [
       {
