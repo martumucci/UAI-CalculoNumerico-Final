@@ -60,7 +60,7 @@ export class IrradianceChart {
   private readonly chart = signal<ECharts | null>(null);
 
   /** Ventana visible del eje temporal, en segundos desde la medianoche. */
-  private readonly view = signal<[number, number]>([6 * 3600, 22 * 3600]);
+  private readonly view = signal<[number, number]>([7 * 3600, 21 * 3600]);
   readonly zoomed = signal(false);
 
   readonly ariaLabel = computed(() => {
@@ -70,11 +70,19 @@ export class IrradianceChart {
       : 'Gráfico de irradiancia solar.';
   });
 
-  /** Límites del eje temporal: horas completas que contienen todas las mediciones. */
-  private readonly axisRange = computed<[number, number]>(() => [
-    Math.floor(this.store.dayStart() / 3600) * 3600,
-    Math.ceil(this.store.dayEnd() / 3600) * 3600,
-  ]);
+  /**
+   * Límites del eje temporal: los mismos extremos que ofrece el control del intervalo. Con el
+   * intervalo completo no queda ninguna franja fuera de [a, b]; aparecen al achicarlo.
+   */
+  private readonly axisRange = computed<[number, number]>(() => {
+    const hours = this.store.intervalHours();
+    return hours.length ? [hours[0] * 3600, hours[hours.length - 1] * 3600] : [7 * 3600, 21 * 3600];
+  });
+
+  /** Tramo del eje que se está viendo: todo el eje, o la ventana elegida con el zoom. */
+  private readonly visible = computed<[number, number]>(() =>
+    this.zoomed() ? this.view() : this.axisRange(),
+  );
 
   private readonly measurements = computed<Point[]>(() => {
     const day = this.store.day();
@@ -93,7 +101,7 @@ export class IrradianceChart {
     const approximation = this.store.approximation();
     if (!approximation) return null;
     const { panels, stepSeconds: h, t0 } = approximation;
-    const [from, to] = this.view();
+    const [from, to] = this.visible();
     const margin = (to - from) * 0.25;
     const clampIndex = (t: number) =>
       Math.min(panels.length - 1, Math.max(0, Math.floor((t - t0) / (2 * h))));
@@ -146,7 +154,7 @@ export class IrradianceChart {
   private readonly yRange = computed(() => {
     const values = this.store.day()?.values ?? [];
     const panels = this.store.approximation()?.panels ?? [];
-    const [from, to] = this.view();
+    const [from, to] = this.visible();
     const zoomed = this.zoomed();
     let min = zoomed ? Infinity : 0;
     let max = zoomed ? -Infinity : 0;
@@ -196,8 +204,8 @@ export class IrradianceChart {
       : { left: 48, right: 18, top: 30, bottom: 78 },
     xAxis: {
       type: 'time',
-      min: 6 * 3600 * 1000,
-      max: 22 * 3600 * 1000,
+      min: 7 * 3600 * 1000,
+      max: 21 * 3600 * 1000,
       axisLine: { lineStyle: { color: '#9AA3AF' } },
       axisTick: { lineStyle: { color: '#9AA3AF' } },
       axisLabel: { formatter: '{HH}:{mm}', color: MUTED, fontSize: 13, hideOverlap: true },
@@ -355,8 +363,16 @@ export class IrradianceChart {
               lineStyle: { color: MUTED, width: 1, type: [5, 4] },
               label: { color: INK, fontFamily: FONT, fontSize: 13, position: 'end', distance: 6 },
               data: [
-                { xAxis: a * 1000, label: { formatter: `a = ${clock(a)}` } },
-                { xAxis: b * 1000, label: { formatter: `b = ${clock(b)}` } },
+                // El rótulo de a arranca en su línea y el de b termina en la suya, así ninguno
+                // se sale del gráfico cuando el intervalo llega al borde del eje.
+                {
+                  xAxis: a * 1000,
+                  label: { formatter: `a = ${clock(a)}`, padding: [0, 0, 0, 62] },
+                },
+                {
+                  xAxis: b * 1000,
+                  label: { formatter: `b = ${clock(b)}`, padding: [0, 62, 0, 0] },
+                },
               ],
             },
           },
@@ -394,6 +410,17 @@ export class IrradianceChart {
           },
         ],
       });
+    });
+
+    // Marcas del eje temporal. Vista completa: una cada dos horas, las mismas que el control del
+    // intervalo. Con zoom: las elige ECharts según la ventana visible.
+    effect(() => {
+      const chart = this.chart();
+      if (!chart) return;
+      const customValues = this.zoomed()
+        ? null
+        : this.store.intervalHours().map((hour) => hour * 3600 * 1000);
+      chart.setOption({ xAxis: { axisLabel: { customValues }, axisTick: { customValues } } });
     });
 
     // Región seleccionada.
