@@ -1,0 +1,126 @@
+@let dataset = store.dataset()!;
+@let day = store.day()!;
+
+<div class="space-y-14 pb-6 pt-10 lg:space-y-16 lg:pt-14">
+  <section>
+    <h2 class="section-title">Días disponibles</h2>
+    <div class="mt-3 overflow-x-auto">
+      <table class="data-table w-full">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Perfil</th>
+            <th class="text-right">Máximo (W/m²)</th>
+            <th class="text-right">Hora</th>
+            <th class="text-right">Irradiación (kWh/m²)</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of summary(); track row.date) {
+            <tr [class.row-current]="row.index === store.dayIndex()">
+              <td class="whitespace-nowrap">
+                <button type="button" class="link tabular-nums" (click)="store.setDay(row.index)">
+                  {{ shortDate(row.date) }}
+                </button>
+              </td>
+              <td class="whitespace-nowrap">{{ row.season }} · {{ row.profile.toLowerCase() }}</td>
+              <td class="text-right tabular-nums">{{ num(row.max, 1) }}</td>
+              <td class="text-right tabular-nums">{{ clock(row.maxTime, true) }}</td>
+              <td class="text-right tabular-nums">{{ num(row.irradiation, 3) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="mt-2 text-sm text-muted">
+      Irradiación entre las {{ summaryInterval() }}, calculada con Simpson compuesto sobre todas las mediciones. Elegir
+      una fecha cambia también el día del laboratorio.
+    </p>
+  </section>
+
+  <section>
+    <h2 class="section-title">Mediciones del {{ longDate(day.date) }}</h2>
+    <div class="mt-4">
+      <div>
+        <p class="mb-1.5 text-sm text-muted">Mostrar una medición cada</p>
+        <div class="flex gap-1.5">
+          @for (seconds of resolutions; track seconds) {
+            <button
+              type="button"
+              class="choice px-2.5 py-1.5 font-semibold tabular-nums"
+              [class.choice-active]="seconds === resolution()"
+              [attr.aria-pressed]="seconds === resolution()"
+              (click)="resolution.set(seconds)"
+            >
+              {{ stepLabel(seconds) }}
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="table-scroll mt-4">
+      <table class="data-table w-full">
+        <thead>
+          <tr>
+            <th>Hora</th>
+            <th class="text-right">Irradiancia (W/m²)</th>
+            <th class="w-[45%]"><span class="sr-only">Proporción respecto del máximo del día</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.seconds) {
+            <tr>
+              <td class="tabular-nums">{{ clock(row.seconds, resolution() < 60) }}</td>
+              <td class="text-right tabular-nums">{{ num(row.value, 1) }}</td>
+              <td aria-hidden="true">
+                <span class="block h-1.5 rounded-r-sm bg-measure" [style.width.%]="row.share"></span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="mt-2 text-sm text-muted">
+      {{ rows().length }} mediciones originales del día completo, sin promediar. La barra indica la proporción
+      respecto del máximo del día.
+    </p>
+  </section>
+
+  <section class="max-w-[46rem]">
+    <h2 class="section-title">Medición</h2>
+    <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-5 gap-y-1.5">
+      <dt class="text-muted">Ubicación</dt>
+      <dd>Azotea de la ETSIDI-UPM, {{ dataset.site.city }}</dd>
+      <dt class="text-muted">Sensor</dt>
+      <dd>{{ dataset.sensor.id }}: piranómetro {{ dataset.sensor.model }}</dd>
+      <dt class="text-muted">Plano</dt>
+      <dd>Inclinado {{ dataset.sensor.tiltDegrees }}°</dd>
+      <dt class="text-muted">Magnitud</dt>
+      <dd>Irradiancia, en {{ dataset.sensor.unit }}</dd>
+      <dt class="text-muted">Muestreo</dt>
+      <dd>Una medición cada {{ dataset.sampling.stepSeconds }} s</dd>
+      <dt class="text-muted">Horario</dt>
+      <dd>De {{ clock(store.dayStart()) }} a {{ clock(store.dayEnd()) }}, hora local de Madrid</dd>
+      <dt class="text-muted">Por día</dt>
+      <dd>{{ dataset.sampling.samplesPerDay }} mediciones</dd>
+    </dl>
+  </section>
+
+  <section class="max-w-[46rem]">
+    <h2 class="section-title">Fuente</h2>
+    <p class="mt-3">
+      {{ dataset.source.author }} ({{ dataset.source.year }}).
+      <cite>{{ dataset.source.title }}</cite> (versión {{ dataset.source.version }}) [conjunto de datos].
+      {{ dataset.source.institution }}. Zenodo.
+      <a class="link break-words" [href]="'https://doi.org/' + dataset.source.doi" target="_blank" rel="noopener"
+        >https://doi.org/{{ dataset.source.doi }}</a
+      >.
+    </p>
+    <p class="mt-2">
+      Licencia
+      <a class="link" [href]="dataset.source.licenseUrl" target="_blank" rel="noopener">{{ dataset.source.license }}</a
+      >.
+    </p>
+  </section>
+</div>

@@ -1,0 +1,18 @@
+# Datos originales: los ZIP mensuales no se versionan (ver data/raw/README.md)
+data/raw/*.zip
+
+# Node / Angular
+node_modules/
+frontend/dist/
+frontend/.angular/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

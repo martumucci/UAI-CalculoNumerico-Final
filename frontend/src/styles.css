@@ -1,0 +1,469 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Source Sans 3 Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-serif: 'Source Serif 4 Variable', 'Iowan Old Style', Georgia, serif;
+
+  --color-paper: #fcfcfa;
+  --color-ink: #1b2430;
+  --color-muted: #5a6472;
+  --color-hairline: #e1e4e9;
+  /* Identidad de la presentación: azul = mediciones, terracota = aproximación numérica. */
+  --color-measure: #1f4e8c;
+  --color-approx: #c2562a;
+}
+
+@layer base {
+  html {
+    font-size: 16px;
+    -webkit-text-size-adjust: 100%;
+  }
+  @media (min-width: 1024px) {
+    html {
+      font-size: 17px;
+    }
+  }
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-measure);
+    outline-offset: 2px;
+  }
+  cite {
+    font-style: italic;
+  }
+}
+
+@layer components {
+  .eyebrow {
+    font-size: 0.875rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+  .section-title {
+    font-family: var(--font-serif);
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+  .control-title {
+    font-weight: 600;
+    font-size: 1.05rem;
+  }
+  .link {
+    color: var(--color-measure);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--color-measure) 35%, transparent);
+    text-underline-offset: 3px;
+  }
+  .link:hover:not(:disabled) {
+    text-decoration-color: currentColor;
+  }
+  .link:disabled {
+    color: var(--color-muted);
+    text-decoration: none;
+  }
+
+  /* Botón de opción (fecha, tamaño de paso). */
+  .choice {
+    border: 1px solid var(--color-hairline);
+    border-radius: 6px;
+    background: #fff;
+    line-height: 1.3;
+    cursor: pointer;
+    transition:
+      border-color 0.12s,
+      background-color 0.12s;
+  }
+  .choice:hover:not(:disabled):not(.choice-active) {
+    border-color: #9aa3af;
+  }
+  .choice:disabled {
+    cursor: not-allowed;
+    color: #9aa3af;
+    background: transparent;
+  }
+  .choice-active {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: #fff;
+  }
+  .choice-invalid:disabled {
+    border-color: var(--color-approx);
+    color: var(--color-approx);
+  }
+
+  .field {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--color-hairline);
+    border-radius: 6px;
+    background: #fff;
+    padding: 0.5rem 0.65rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .layer {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    cursor: pointer;
+    font-size: 0.93rem;
+  }
+  .layer .swatch {
+    display: inline-flex;
+    width: 1.25rem;
+    justify-content: center;
+  }
+  .layer input {
+    width: 1rem;
+    height: 1rem;
+    accent-color: var(--color-ink);
+  }
+
+  .kpi-label {
+    color: var(--color-muted);
+    line-height: 1.3;
+  }
+  .kpi-value {
+    font-size: 2.6rem;
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+  .kpi-unit {
+    margin-left: 0.35rem;
+    font-size: 1.05rem;
+    color: var(--color-muted);
+  }
+
+  .data-table {
+    border-collapse: collapse;
+    font-size: 0.95rem;
+  }
+  .data-table th {
+    border-bottom: 1px solid #9aa3af;
+    padding: 0.35rem 0.75rem 0.35rem 0;
+    text-align: left;
+    font-weight: 600;
+    vertical-align: bottom;
+  }
+  .data-table td {
+    border-bottom: 1px solid var(--color-hairline);
+    padding: 0.4rem 0.75rem 0.4rem 0;
+  }
+  .data-table th:last-child,
+  .data-table td:last-child {
+    padding-right: 0;
+  }
+  .data-table .text-right {
+    text-align: right;
+  }
+  .data-table .row-current td {
+    background: color-mix(in srgb, var(--color-approx) 9%, transparent);
+    font-weight: 600;
+  }
+  .data-table .row-current td:first-child {
+    box-shadow: inset 3px 0 0 var(--color-approx);
+    padding-left: 0.6rem;
+  }
+
+  .formula {
+    margin-top: 0.9rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0.15rem 0;
+  }
+}
+
+/*
+ * Navegación entre vistas: íconos sueltos a la izquierda, sin barra ni fondo.
+ * En pantallas angostas pasan a una fila al pie para no quitarle ancho al contenido.
+ */
+.rail {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+}
+.rail-item {
+  position: relative;
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border-radius: 0.65rem;
+  color: #8a93a0;
+  cursor: pointer;
+  transition:
+    color 0.12s,
+    background-color 0.12s;
+}
+.rail-item svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.rail-item:hover {
+  color: var(--color-ink);
+}
+.rail-active {
+  color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+}
+@media (max-width: 767px) {
+  .rail {
+    inset-inline: 0;
+    bottom: 0;
+    justify-content: space-around;
+    padding: 0.35rem 0.75rem calc(0.35rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--color-hairline);
+    background: color-mix(in srgb, var(--color-paper) 94%, transparent);
+    backdrop-filter: blur(8px);
+  }
+}
+@media (min-width: 768px) {
+  .rail {
+    left: 1.1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+  /* Nombre de la sección al pasar el cursor o al enfocar con el teclado. */
+  .rail-item::after {
+    content: attr(data-label);
+    position: absolute;
+    left: calc(100% + 0.6rem);
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 0.25rem 0.6rem;
+    border-radius: 0.35rem;
+    background: var(--color-ink);
+    color: #fff;
+    font-size: 0.85rem;
+    line-height: 1.4;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s;
+  }
+  .rail-item:hover::after,
+  .rail-item:focus-visible::after {
+    opacity: 1;
+  }
+}
+
+/*
+ * Sliders. Un mismo aspecto para el paso h, el intervalo [a, b] y los parámetros de la instalación.
+ * El pulgar mide 18 px; las marcas de abajo se alinean con sus posiciones.
+ */
+.range {
+  display: block;
+  width: 100%;
+  height: 1.5rem;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  --track: #d3d8de;
+}
+.range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--track);
+}
+.range::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--track);
+}
+.range::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border: 3px solid var(--color-paper);
+  border-radius: 50%;
+  background: var(--color-ink);
+  box-shadow: 0 0 0 1px var(--color-ink);
+}
+.range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 3px solid var(--color-paper);
+  border-radius: 50%;
+  background: var(--color-ink);
+  box-shadow: 0 0 0 1px var(--color-ink);
+}
+.range:focus-visible {
+  outline: none;
+}
+.range:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 1px var(--color-ink),
+    0 0 0 4px color-mix(in srgb, var(--color-measure) 35%, transparent);
+}
+.range:focus-visible::-moz-range-thumb {
+  box-shadow:
+    0 0 0 1px var(--color-ink),
+    0 0 0 4px color-mix(in srgb, var(--color-measure) 35%, transparent);
+}
+/* Pista rellena hasta el valor (para magnitudes): usa --fill, en %. */
+.range-filled::-webkit-slider-runnable-track {
+  background: linear-gradient(
+    to right,
+    var(--color-ink) var(--fill, 0%),
+    var(--track) var(--fill, 0%)
+  );
+}
+.range-filled::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-ink);
+}
+
+/* Slider de dos extremos: dos controles superpuestos sobre una pista común. */
+.dual-range {
+  position: relative;
+  height: 1.5rem;
+}
+.dual-range-track {
+  position: absolute;
+  inset-inline: 9px;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 2px;
+  background: #d3d8de;
+}
+.dual-range-fill {
+  position: absolute;
+  inset-block: 0;
+  border-radius: 2px;
+  background: var(--color-ink);
+}
+.dual-range .range {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  --track: transparent;
+}
+.dual-range .range::-webkit-slider-thumb {
+  pointer-events: auto;
+}
+.dual-range .range::-moz-range-thumb {
+  pointer-events: auto;
+}
+
+/* Marcas bajo un slider: cada una centrada bajo una posición del pulgar. */
+.range-ticks {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.15rem;
+  font-size: 0.82rem;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+.range-ticks > * {
+  display: flex;
+  width: 18px;
+  justify-content: center;
+  white-space: nowrap;
+}
+.range-ticks > :first-child {
+  justify-content: flex-start;
+}
+.range-ticks > :last-child {
+  justify-content: flex-end;
+}
+.range-ticks > button {
+  cursor: pointer;
+}
+.range-ticks > button:hover,
+.range-ticks > .range-tick-active {
+  color: var(--color-ink);
+}
+.range-ticks > .range-tick-active {
+  font-weight: 600;
+}
+
+/* Botón de solo ícono (mismo aspecto que los íconos de navegación). */
+.icon-button {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border-radius: 0.65rem;
+  color: #8a93a0;
+  cursor: pointer;
+  transition:
+    color 0.12s,
+    background-color 0.12s;
+}
+.icon-button svg {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+.icon-button:hover:not(:disabled) {
+  color: var(--color-ink);
+}
+.icon-button:disabled {
+  color: #c9ced5;
+  cursor: default;
+}
+.icon-button-active {
+  color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+}
+
+.icon-button-sm {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.55rem;
+}
+.icon-button-sm svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+/* Filtros e indicadores del laboratorio: un 10 % más chicos en pantallas grandes. */
+@media (min-width: 768px) {
+  .compact {
+    zoom: 0.9;
+  }
+}
+
+/* Tabla con desplazamiento propio y encabezado fijo. */
+.table-scroll {
+  max-height: 27rem;
+  overflow-y: auto;
+  border-bottom: 1px solid var(--color-hairline);
+}
+.table-scroll thead th {
+  position: sticky;
+  top: 0;
+  background: var(--color-paper);
+  box-shadow: inset 0 -1px 0 #9aa3af;
+  border-bottom: 0;
+}
+
+/* KaTeX */
+.katex {
+  font-size: 1.08em;
+}
+app-math.math-display {
+  display: block;
+}
+.katex-display {
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .katex-display > .katex {
+    font-size: 0.98em;
+  }
+}

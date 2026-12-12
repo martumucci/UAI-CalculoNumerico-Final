@@ -1,0 +1,79 @@
+<div class="max-w-[56rem] pt-8">
+  <app-selection-summary class="mb-5 block" />
+  <p>
+    No se conoce la función continua <app-math tex="G(t)" />, de modo que no existe un valor exacto con el cual
+    calcular un error. Como
+    <strong class="font-semibold">referencia numérica de mayor resolución</strong> se toma Simpson compuesto
+    con el menor paso válido para el mismo intervalo@if (store.referenceStepSeconds(); as referenceStep) {<!--
+    -->: <app-math tex="h" /> = {{ stepLabel(referenceStep) }}, es decir, todas las mediciones<!--
+  -->}.
+  </p>
+
+  @if (store.currentComparison(); as current) {
+    @if (current.kwh !== null && store.referenceWattHours() !== null) {
+      <dl class="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
+        <div>
+          <dt class="text-sm text-muted">Resultado actual</dt>
+          <dd class="font-semibold tabular-nums">{{ num(current.kwh, 4) }} <span class="font-normal">kWh/m²</span></dd>
+        </div>
+        <div>
+          <dt class="text-sm text-muted">Referencia</dt>
+          <dd class="font-semibold tabular-nums">{{ num(store.referenceWattHours()! / 1000, 4) }} <span class="font-normal">kWh/m²</span></dd>
+        </div>
+        <div>
+          <dt class="text-sm text-muted">Diferencia absoluta</dt>
+          <dd class="font-semibold tabular-nums">{{ num(current.absDiff!, 2) }} <span class="font-normal">Wh/m²</span></dd>
+        </div>
+        <div>
+          <dt class="text-sm text-muted">Diferencia relativa</dt>
+          <dd class="font-semibold tabular-nums">
+            @if (current.relDiff !== null) {
+              {{ num(current.relDiff, 3) }} <span class="font-normal">%</span>
+            } @else {
+              <span class="font-normal">no definida</span>
+            }
+          </dd>
+        </div>
+      </dl>
+    }
+  }
+
+  <div class="mt-6 overflow-x-auto">
+    <table class="data-table w-full">
+      <caption class="sr-only">Resultado de Simpson compuesto para cada tamaño de paso y diferencia respecto de la referencia</caption>
+      <thead>
+        <tr>
+          <th><app-math tex="h" /></th>
+          <th class="text-right"><app-math tex="n" /></th>
+          <th class="text-right"><app-math tex="S_n" /> (kWh/m²)</th>
+          <th class="text-right">Dif. absoluta (Wh/m²)</th>
+          <th class="text-right">Dif. relativa</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of store.comparison(); track row.stepSeconds) {
+          <tr [class.row-current]="row.stepSeconds === store.stepSeconds()">
+            <td class="whitespace-nowrap">
+              <button type="button" class="link tabular-nums" [disabled]="!row.check.valid" (click)="store.setStep(row.stepSeconds)">
+                {{ stepLabel(row.stepSeconds) }}
+              </button>
+            </td>
+            @if (row.kwh !== null) {
+              <td class="text-right tabular-nums">{{ row.check.n }}</td>
+              <td class="text-right tabular-nums">{{ num(row.kwh, 4) }}</td>
+              @if (row.isReference) {
+                <td class="text-right text-muted" colspan="2">referencia</td>
+              } @else {
+                <td class="text-right tabular-nums">{{ num(row.absDiff!, 2) }}</td>
+                <td class="text-right tabular-nums">{{ row.relDiff === null ? 'no definida' : num(row.relDiff, 3) + ' %' }}</td>
+              }
+            } @else {
+              <td class="text-right tabular-nums">{{ row.check.n ?? '—' }}</td>
+              <td class="text-muted" colspan="3">no aplicable: {{ reason(row.check) }}</td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

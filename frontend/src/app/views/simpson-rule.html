@@ -1,0 +1,37 @@
+<div class="pb-10 pt-10 lg:pt-14">
+  <section>
+    <h2 class="section-title">El método</h2>
+    <p class="mt-5 font-serif text-lg leading-[1.8] lg:text-[1.2rem]">
+      Cada par de subintervalos consecutivos se reemplaza por el polinomio interpolador de Lagrange de grado 2 que
+      pasa por sus tres nodos. Sumar las integrales exactas de esos polinomios da:
+    </p>
+    <div class="formula mt-10 hidden sm:block sm:text-lg lg:text-xl"><app-math [tex]="simpsonTex" display /></div>
+    <div class="formula mt-8 sm:hidden"><app-math [tex]="simpsonNarrowTex" display /></div>
+    <div class="formula mt-8 sm:text-lg lg:text-xl"><app-math [tex]="conditionsTex" display /></div>
+    <p class="mt-10 font-serif text-lg leading-[1.8] lg:text-[1.2rem]">
+      con <app-math tex="n" /> par y <app-math tex="n\ge 2" />. La región <app-math tex="k" />, con polinomio
+      interpolador <app-math tex="p_k" />, aporta:
+    </p>
+    <div class="formula mt-10 sm:text-lg lg:text-xl"><app-math [tex]="lagrangeTex" display /></div>
+  </section>
+
+  <section class="mt-14 border-t border-hairline pt-14 lg:mt-20 lg:pt-20">
+    <h2 class="section-title">Con los valores elegidos</h2>
+    <app-selection-summary class="mt-5 block" />
+    @if (currentTex(); as tex) {
+      <div class="formula mt-10 sm:text-lg lg:text-xl"><app-math [tex]="tex.partition" display /></div>
+      <div class="formula mt-8 sm:text-lg lg:text-xl"><app-math [tex]="tex.irradiation" display /></div>
+      @if (store.hasNegativePolynomial()) {
+        <p class="mt-10 text-muted">
+          Con este paso, algún polinomio interpolador toma valores negativos entre sus nodos aunque las mediciones no
+          lo sean. El gráfico lo muestra por debajo del eje y esa área se resta, tal como lo hace la fórmula.
+        </p>
+      }
+    } @else {
+      <p class="mt-6">
+        Con el paso y el intervalo elegidos no se cumple la condición de <app-math tex="n" /> par, de modo que la
+        regla no es aplicable.
+      </p>
+    }
+  </section>
+</div>
